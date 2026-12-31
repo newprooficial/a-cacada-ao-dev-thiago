@@ -1,4 +1,3 @@
-
 const startButton = document.getElementById("start-button");
 const gameScreen = document.getElementById("game-screen");
 
