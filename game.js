@@ -69,11 +69,13 @@ function startRun() {
     gameScreen.style.padding = "8px";
     gameScreen.innerHTML = `
         <canvas id="game" width="480" height="270" style="width:100%;image-rendering:pixelated"></canvas>
-        <div>
-            <button id="jump">PULAR</button>
-            <button id="duck">AGACHAR</button>
-            <button id="shoot">ATIRAR</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px">
+            <div style="display:flex;flex-direction:column;gap:12px">
+                <button id="jump" aria-label="Pular">▲</button>
+                <button id="duck" aria-label="Agachar">▼</button>
+            </div>
             <button id="restart" style="display:none">RECOMEÇAR</button>
+            <button id="shoot" aria-label="Atacar">ATACAR</button>
         </div>
     `;
     const ctx = document.getElementById("game").getContext("2d");
@@ -103,7 +105,8 @@ function startRun() {
     let record = 0;
     try { record = Number(localStorage.getItem("recorde")) || 0; } catch (e) {}
 
-    // A cada 300 m o cenário muda
+    // O cenário muda a cada tantos metros (mude o número se quiser)
+    const metersPerMap = 100;
     const maps = [
         { name: "Floresta", color: null },
         { name: "Noite", color: "rgba(10, 15, 70, 0.55)" },
@@ -198,7 +201,7 @@ function startRun() {
         ctx.restore();
         picture("cenario", 960 - offset, 0, 480, 270);
 
-        const map = maps[Math.floor(distance / 3000) % maps.length];
+        const map = maps[Math.floor(distance / 10 / metersPerMap) % maps.length];
         if (map.color) {
             ctx.fillStyle = map.color;
             ctx.fillRect(0, 0, 480, 270);
@@ -250,7 +253,12 @@ function startRun() {
         const button = document.getElementById(id);
         button.style.touchAction = "none";
         button.style.userSelect = "none";
-        button.style.margin = "8px 4px 0";
+        const size = id === "shoot" ? 92 : 72;
+        Object.assign(button.style, {
+            width: size + "px", height: size + "px", borderRadius: "50%",
+            margin: "0", padding: "0", fontSize: id === "shoot" ? "14px" : "28px"
+        });
+        button.addEventListener("contextmenu", function(e) { e.preventDefault(); });
         button.addEventListener("pointerdown", down);
         ["pointerup", "pointerleave", "pointercancel"].forEach(function(e) {
             if (up) button.addEventListener(e, up);
@@ -259,14 +267,14 @@ function startRun() {
     press("jump", jump);
     press("duck", function() { duck = true; }, function() { duck = false; });
     press("shoot", shoot);
-    restart.style.margin = "8px 4px 0";
+    restart.style.margin = "0";
     restart.addEventListener("click", reset);
 
     document.addEventListener("keydown", function(e) {
         if (["Space", "ArrowUp", "ArrowDown"].includes(e.code)) e.preventDefault();
-        if (e.code === "Space" || e.code === "ArrowUp") jump();
+        if (e.code === "ArrowUp") jump();
         if (e.code === "ArrowDown") duck = true;
-        if (e.code === "KeyF") shoot();
+        if (e.code === "Space") shoot();
     });
     document.addEventListener("keyup", function(e) {
         if (e.code === "ArrowDown") duck = false;
@@ -274,6 +282,22 @@ function startRun() {
 
     // Mesma velocidade em qualquer celular ou computador
     let last = performance.now();
+    let pending = 0;
+    function loop(now) {
+        pending += Math.min(now - last, 100);
+        last = now;
+        while (pending >= 1000 / 60) {
+            if (!over) update();
+            pending -= 1000 / 60;
+        }
+        draw();
+        requestAnimationFrame(loop);
+    }
+
+    reset();
+    requestAnimationFrame(loop);
+}
+st = performance.now();
     let pending = 0;
     function loop(now) {
         pending += Math.min(now - last, 100);
