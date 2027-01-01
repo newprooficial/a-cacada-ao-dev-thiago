@@ -299,6 +299,57 @@ function startRun() {
 }
 
 // Mude o número a cada atualização
+document.querySelector("footer p").textContent = "Desenvolvido para a comunidade. Versão 1.2";
+
+// Fundo: o primeiro mapa passando, desfocado
+const background = document.createElement("div");
+Object.assign(background.style, {
+    position: "fixed", inset: "-20px", zIndex: "-1",
+    background: "url(cenario.png) repeat-x 0 bottom / auto 100%",
+    filter: "blur(5px) brightness(0.7)"
+});
+document.body.appendChild(background);
+
+// A largura da imagem na tela é a altura x (480 / 270)
+const width = (window.innerHeight + 40) * 480 / 270;
+background.animate(
+    [{ backgroundPositionX: "0px" }, { backgroundPositionX: -width + "px" }],
+    { duration: width * 10, iterations: Infinity }
+);
+= false; });
+    press("shoot", shoot);
+    restart.style.margin = "0";
+    restart.addEventListener("click", reset);
+
+    document.addEventListener("keydown", function(e) {
+        if (["Space", "ArrowUp", "ArrowDown"].includes(e.code)) e.preventDefault();
+        if (e.code === "ArrowUp") jump();
+        if (e.code === "ArrowDown") duck = true;
+        if (e.code === "Space") shoot();
+    });
+    document.addEventListener("keyup", function(e) {
+        if (e.code === "ArrowDown") duck = false;
+    });
+
+    // Mesma velocidade em qualquer celular ou computador
+    let last = performance.now();
+    let pending = 0;
+    function loop(now) {
+        pending += Math.min(now - last, 100);
+        last = now;
+        while (pending >= 1000 / 60) {
+            if (!over) update();
+            pending -= 1000 / 60;
+        }
+        draw();
+        requestAnimationFrame(loop);
+    }
+
+    reset();
+    requestAnimationFrame(loop);
+}
+
+// Mude o número a cada atualização
 document.querySelector("footer p").textContent = "Desenvolvido para a comunidade. Versão 1.1";
 = false; });
     press("shoot", shoot);
