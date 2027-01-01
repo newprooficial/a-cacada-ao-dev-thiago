@@ -7,15 +7,63 @@ startButton.addEventListener("click", function() {
     if (gameStarted) return;
     gameStarted = true;
 
-    gameScreen.innerHTML = `
-        <h2>🏹 A Caçada começou!</h2>
-        <p>Player: Thiago! Espere! Precisamos conversar!</p>
-        <p>Dev Thiago: Se conseguir me alcançar, a atualização será sua!</p>
-        <button id="run-button">CORRER!</button>
-    `;
-
-    document.getElementById("run-button").addEventListener("click", startRun);
+    showComic();
 });
+
+function showComic() {
+    const panels = [
+        { lines: ["Thiago! Espere!", "Precisamos conversar!"], who: ["arqueiro"] },
+        { lines: ["Se conseguir me alcançar,", "a atualização será sua!"], who: ["thiago"] },
+        { lines: ["Volte aqui com essa atualização!"], who: ["arqueiro", "thiago"] }
+    ];
+    let current = 0;
+
+    gameScreen.style.padding = "8px";
+    gameScreen.innerHTML = `
+        <canvas id="comic" width="480" height="270" style="width:100%;image-rendering:pixelated"></canvas>
+        <button id="next-button">PRÓXIMO</button>
+    `;
+    const ctx = document.getElementById("comic").getContext("2d");
+    const button = document.getElementById("next-button");
+    const img = {};
+
+    function draw() {
+        const panel = panels[current];
+        ctx.imageSmoothingEnabled = false;
+        if (img.cenario.naturalWidth) ctx.drawImage(img.cenario, 0, 0, 480, 270);
+        if (panel.who.includes("arqueiro") && img.arqueiro.naturalWidth) ctx.drawImage(img.arqueiro, 50, 108, 108, 100);
+        if (panel.who.includes("thiago") && img.thiago.naturalWidth) ctx.drawImage(img.thiago, 330, 111, 80, 96);
+
+        // Balão de fala
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(30, 12, 420, 68);
+        const tip = panel.who[0] === "thiago" ? 360 : 110;
+        ctx.beginPath();
+        ctx.moveTo(tip - 12, 80);
+        ctx.lineTo(tip, 104);
+        ctx.lineTo(tip + 12, 80);
+        ctx.fill();
+        ctx.fillStyle = "#000";
+        ctx.font = "bold 19px Arial";
+        ctx.textAlign = "center";
+        panel.lines.forEach(function(line, i) {
+            ctx.fillText(line, 240, (panel.lines.length === 1 ? 52 : 40) + i * 26);
+        });
+    }
+
+    ["cenario", "arqueiro", "thiago"].forEach(function(name) {
+        img[name] = new Image();
+        img[name].onload = draw;
+        img[name].src = name + ".png";
+    });
+
+    button.addEventListener("click", function() {
+        current++;
+        if (current === panels.length) return startRun();
+        if (current === panels.length - 1) button.textContent = "CORRER!";
+        draw();
+    });
+}
 
 function startRun() {
     gameScreen.style.padding = "8px";
@@ -25,6 +73,7 @@ function startRun() {
             <button id="jump">PULAR</button>
             <button id="duck">AGACHAR</button>
             <button id="shoot">ATIRAR</button>
+            <button id="restart" style="display:none">RECOMEÇAR</button>
         </div>
     `;
     const ctx = document.getElementById("game").getContext("2d");
@@ -42,14 +91,29 @@ function startRun() {
         ratazana: { w: 54, h: 26, y: 180, hp: 1 },
         aranha:   { w: 58, h: 32, y: 174, hp: 1 },
         morcego:  { w: 56, h: 28, y: 134, hp: 1 },
-        orc:      { w: 58, h: 64, y: 142, hp: 2 }
+        orc:      { w: 58, h: 64, y: 142, hp: 2 },
+        pedra:    { w: 34, h: 26, y: 182, hp: 1, obstacle: true }, // pular
+        galho:    { w: 46, h: 160, y: 0, hp: 1, obstacle: true }   // agachar
     };
 
     let y, vy, duck, monsters, arrows, distance, next, wait, over;
+    const restart = document.getElementById("restart");
+
+    // Recorde salvo neste aparelho
+    let record = 0;
+    try { record = Number(localStorage.getItem("recorde")) || 0; } catch (e) {}
+
+    // A cada 300 m o cenário muda
+    const maps = [
+        { name: "Floresta", color: null },
+        { name: "Noite", color: "rgba(10, 15, 70, 0.55)" },
+        { name: "Terras de Fogo", color: "rgba(150, 30, 0, 0.45)" }
+    ];
 
     function reset() {
         y = 0; vy = 0; duck = false; monsters = []; arrows = [];
         distance = 0; next = 200; wait = 0; over = false;
+        restart.style.display = "none";
     }
 
     function jump() {
@@ -64,7 +128,7 @@ function startRun() {
     }
 
     function update() {
-        const speed = 4 + Math.min(distance / 2000, 3);
+        const speed = 4 + Math.min(distance / 1500, 5); // acelera aos poucos
         distance += speed / 4;
         wait--;
 
@@ -74,13 +138,13 @@ function startRun() {
         next -= speed;
         if (next <= 0) {
             const meters = distance / 10;
-            const list = ["ratazana"];
+            const list = ["ratazana", "pedra", "galho"];
             if (meters > 50) list.push("aranha");
             if (meters > 120) list.push("morcego");
             if (meters > 220) list.push("orc");
             const name = list[Math.floor(Math.random() * list.length)];
             monsters.push({ name: name, x: 480, hp: kinds[name].hp });
-            next = 270 + Math.random() * 180;
+            next = speed * 55 + Math.random() * 180;
         }
 
         monsters.forEach(function(m) { m.x -= speed; });
@@ -88,7 +152,7 @@ function startRun() {
 
         arrows = arrows.filter(function(a) {
             const hit = monsters.find(function(m) {
-                return m.hp > 0 && a.x + 20 > m.x && a.x < m.x + kinds[m.name].w;
+                return !kinds[m.name].obstacle && m.hp > 0 && a.x + 20 > m.x && a.x < m.x + kinds[m.name].w;
             });
             if (hit) hit.hp--;
             return !hit && a.x < 480;
@@ -102,6 +166,12 @@ function startRun() {
             const k = kinds[m.name];
             if (m.x + 8 < 96 && m.x + k.w - 8 > 58 && k.y + 4 < bottom && k.y + k.h - 4 > top) over = true;
         });
+
+        if (over) {
+            restart.style.display = "";
+            record = Math.max(record, Math.floor(distance / 10));
+            try { localStorage.setItem("recorde", record); } catch (e) {}
+        }
     }
 
     function picture(name, x, top, w, h) {
@@ -128,6 +198,12 @@ function startRun() {
         ctx.restore();
         picture("cenario", 960 - offset, 0, 480, 270);
 
+        const map = maps[Math.floor(distance / 3000) % maps.length];
+        if (map.color) {
+            ctx.fillStyle = map.color;
+            ctx.fillRect(0, 0, 480, 270);
+        }
+
         const bounce = Math.floor(distance / 20) % 2 * 2;
         const height = duck && y === 0 ? 48 : 78;
         picture("arqueiro", 40, 208 - height - y - (y === 0 ? bounce : 0), 84, height);
@@ -135,7 +211,23 @@ function startRun() {
 
         monsters.forEach(function(m) {
             const k = kinds[m.name];
-            picture(m.name, m.x, k.y, k.w, k.h);
+            if (m.name === "pedra") {
+                ctx.fillStyle = "#222";
+                ctx.fillRect(m.x, 184, 34, 24);
+                ctx.fillRect(m.x + 6, 178, 22, 6);
+                ctx.fillStyle = "#9aa0a8";
+                ctx.fillRect(m.x + 3, 186, 28, 20);
+                ctx.fillRect(m.x + 8, 181, 18, 5);
+            } else if (m.name === "galho") {
+                ctx.fillStyle = "#4a2f1b";
+                ctx.fillRect(m.x + 18, 0, 10, 136);
+                ctx.fillRect(m.x, 136, 46, 24);
+                ctx.fillStyle = "#2f7337";
+                ctx.fillRect(m.x + 4, 130, 14, 10);
+                ctx.fillRect(m.x + 28, 130, 14, 10);
+            } else {
+                picture(m.name, m.x, k.y, k.w, k.h);
+            }
         });
         arrows.forEach(function(a) {
             ctx.fillStyle = "#d9b070";
@@ -145,9 +237,11 @@ function startRun() {
         });
 
         text(Math.floor(distance / 10) + " m", 50, 26, 18);
+        text("Recorde: " + record + " m", 405, 26, 16);
+        text(map.name, 240, 26, 14);
         if (over) {
             text("VOCÊ FOI PEGO!", 240, 110, 28);
-            text("Toque em PULAR para tentar de novo", 240, 140, 16);
+            text("Toque em RECOMEÇAR", 240, 140, 16);
         }
     }
 
@@ -165,6 +259,8 @@ function startRun() {
     press("jump", jump);
     press("duck", function() { duck = true; }, function() { duck = false; });
     press("shoot", shoot);
+    restart.style.margin = "8px 4px 0";
+    restart.addEventListener("click", reset);
 
     document.addEventListener("keydown", function(e) {
         if (["Space", "ArrowUp", "ArrowDown"].includes(e.code)) e.preventDefault();
