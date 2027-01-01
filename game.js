@@ -59,10 +59,21 @@ function showComic() {
 
     button.addEventListener("click", function() {
         current++;
-        if (current === panels.length) return startRun();
+        if (current === panels.length) return showTutorial();
         if (current === panels.length - 1) button.textContent = "CORRER!";
         draw();
     });
+}
+
+function showTutorial() {
+    gameScreen.innerHTML = `
+        <h2>📜 Como jogar</h2>
+        <p><b>▲ Pular</b> (seta para cima): pedras e criaturas no chão.</p>
+        <p><b>▼ Agachar</b> (seta para baixo): galhos e morcegos. Segure o botão.</p>
+        <p><b>ATACAR</b> (espaço): atire nas criaturas. O orc precisa de 2 flechas.</p>
+        <button id="go-button">ENTENDI, CORRER!</button>
+    `;
+    document.getElementById("go-button").addEventListener("click", startRun);
 }
 
 function startRun() {
@@ -113,10 +124,18 @@ function startRun() {
         { name: "Terras de Fogo", color: "rgba(150, 30, 0, 0.45)" }
     ];
 
+    // Mostra ou esconde os botões de jogo
+    function showControls(visible) {
+        ["jump", "duck", "shoot"].forEach(function(id) {
+            document.getElementById(id).style.visibility = visible ? "visible" : "hidden";
+        });
+    }
+
     function reset() {
         y = 0; vy = 0; duck = false; monsters = []; arrows = [];
         distance = 0; next = 200; wait = 0; over = false;
         restart.style.display = "none";
+        showControls(true);
     }
 
     function jump() {
@@ -172,6 +191,7 @@ function startRun() {
 
         if (over) {
             restart.style.display = "";
+            showControls(false);
             record = Math.max(record, Math.floor(distance / 10));
             try { localStorage.setItem("recorde", record); } catch (e) {}
         }
@@ -243,8 +263,8 @@ function startRun() {
         text("Recorde: " + record + " m", 405, 26, 16);
         text(map.name, 240, 26, 14);
         if (over) {
-            text("VOCÊ FOI PEGO!", 240, 110, 28);
-            text("Toque em RECOMEÇAR", 240, 140, 16);
+            text("O Dev Thiago fugiu com a atualização,", 240, 110, 20);
+            text("tente novamente.", 240, 138, 20);
         }
     }
 
@@ -299,7 +319,7 @@ function startRun() {
 }
 
 // Mude o número a cada atualização
-document.querySelector("footer p").textContent = "Desenvolvido para a comunidade. Versão 1.2";
+document.querySelector("footer p").textContent = "Desenvolvido para a comunidade. Versão 1.3";
 
 // Fundo: o primeiro mapa passando, desfocado
 const background = document.createElement("div");
