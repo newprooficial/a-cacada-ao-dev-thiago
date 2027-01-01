@@ -297,3 +297,38 @@ function startRun() {
     reset();
     requestAnimationFrame(loop);
 }
+
+// Mude o número a cada atualização
+document.querySelector("footer p").textContent = "Desenvolvido para a comunidade. Versão 1.1";
+= false; });
+    press("shoot", shoot);
+    restart.style.margin = "0";
+    restart.addEventListener("click", reset);
+
+    document.addEventListener("keydown", function(e) {
+        if (["Space", "ArrowUp", "ArrowDown"].includes(e.code)) e.preventDefault();
+        if (e.code === "ArrowUp") jump();
+        if (e.code === "ArrowDown") duck = true;
+        if (e.code === "Space") shoot();
+    });
+    document.addEventListener("keyup", function(e) {
+        if (e.code === "ArrowDown") duck = false;
+    });
+
+    // Mesma velocidade em qualquer celular ou computador
+    let last = performance.now();
+    let pending = 0;
+    function loop(now) {
+        pending += Math.min(now - last, 100);
+        last = now;
+        while (pending >= 1000 / 60) {
+            if (!over) update();
+            pending -= 1000 / 60;
+        }
+        draw();
+        requestAnimationFrame(loop);
+    }
+
+    reset();
+    requestAnimationFrame(loop);
+}
