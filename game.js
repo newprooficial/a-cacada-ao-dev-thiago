@@ -297,19 +297,3 @@ function startRun() {
     reset();
     requestAnimationFrame(loop);
 }
-st = performance.now();
-    let pending = 0;
-    function loop(now) {
-        pending += Math.min(now - last, 100);
-        last = now;
-        while (pending >= 1000 / 60) {
-            if (!over) update();
-            pending -= 1000 / 60;
-        }
-        draw();
-        requestAnimationFrame(loop);
-    }
-
-    reset();
-    requestAnimationFrame(loop);
-}
